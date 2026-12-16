@@ -30,7 +30,6 @@ Whitespace is translated to commas in C before scanning.
 
 import os
 import sys
-from _json import make_scanner
 from heapq import heapify, heappop, heappush
 
 
@@ -46,7 +45,12 @@ class _ScannerContext:
     memo = {}
 
 
-_scan = make_scanner(_ScannerContext())
+try:
+    from _json import make_scanner
+
+    _scan = make_scanner(_ScannerContext())
+except Exception:  # non-CPython or a future _json without make_scanner
+    _scan = None
 _TO_COMMA = str.maketrans(" \n\t\r", ",,,,")
 
 
@@ -54,6 +58,8 @@ def parse_ints(data):
     """Parse every integer in *data* (bytes) into a list of ints."""
     if not data.strip():
         return []
+    if _scan is None:
+        return list(map(int, data.split()))
     text = data.decode().translate(_TO_COMMA)
     if ",," in text:
         # Repeated whitespace (blank lines, CRLF, double spaces) would
@@ -61,13 +67,16 @@ def parse_ints(data):
         return list(map(int, data.split()))
     # Whitespace at either end became a comma there; a dummy 0 on that
     # side keeps the list valid and is sliced off again.
-    if text[0] == ",":
+    try:
+        if text[0] == ",":
+            if text[-1] == ",":
+                return _scan("[0" + text + "0]", 0)[0][1:-1]
+            return _scan("[0" + text + "]", 0)[0][1:]
         if text[-1] == ",":
-            return _scan("[0" + text + "0]", 0)[0][1:-1]
-        return _scan("[0" + text + "]", 0)[0][1:]
-    if text[-1] == ",":
-        return _scan("[" + text + "0]", 0)[0][:-1]
-    return _scan("[" + text + "]", 0)[0]
+            return _scan("[" + text + "0]", 0)[0][:-1]
+        return _scan("[" + text + "]", 0)[0]
+    except Exception:
+        return list(map(int, data.split()))
 
 
 def solve(ints):

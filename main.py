@@ -154,15 +154,17 @@ def solve(ints):
 
 
 def main():
-    if os.path.isdir("/input"):
-        names = sorted(name for name in os.listdir("/input")
+    input_dir = os.environ.get("MAKEFUN_INPUT_DIR") or "/input"
+    output_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
+    if os.path.isdir(input_dir):
+        names = sorted(name for name in os.listdir(input_dir)
                        if name.endswith(".in"))
         for name in names:
-            with open(os.path.join("/input", name), "rb") as handle:
+            with open(os.path.join(input_dir, name), "rb") as handle:
                 lines = solve(parse_ints(handle.read()))
-            os.makedirs("/output", exist_ok=True)
+            os.makedirs(output_dir, exist_ok=True)
             out_name = name[:-3] + ".out"
-            with open(os.path.join("/output", out_name), "wb") as handle:
+            with open(os.path.join(output_dir, out_name), "wb") as handle:
                 handle.write(("\n".join(lines) + "\n").encode())
     else:
         lines = solve(parse_ints(sys.stdin.buffer.read()))
